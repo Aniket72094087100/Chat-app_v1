@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Chat App</title>
+        <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f7f6;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        #messages {
+            list-style: none;
+            padding: 1rem;
+            margin: 0;
+            flex-grow: 1;
+            overflow-y: auto;
+            background: #fff;
+            border-top: 1px solid #ddd;
+        }
+
+        #messages > li {
+            max-width: 70%;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: 20px;
+            line-height: 1.4;
+            word-wrap: break-word;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        #messages > li.user {
+        background: rgb(214, 214, 214);
+        color: #000000;
+        margin-right: auto;
+        text-align: left;
+        }
+
+        #messages > li.bot {
+            background: #9ac4f1;
+            color: rgb(0, 0, 0);
+            margin-left: auto;
+            text-align: right;
+        }
+
+
+
+        #form {
+            display: flex;
+            padding: 0.5rem;
+            background: #fff;
+            border-top: 1px solid #ddd;
+            box-shadow: 0 -1px 5px rgba(0,0,0,0.1);
+        }
+
+        #input {
+            flex-grow: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid #ccc;
+            border-radius: 25px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        #input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        #form > button {
+            padding: 0 1.5rem;
+            margin-left: 0.5rem;
+            border: none;
+            background: #007bff;
+            color: white;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        #form > button:hover {
+            background: #0056b3;
+        }
+
+        #messages::-webkit-scrollbar {
+            width: 8px;
+        }
+        #messages::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+        }
+    </style>
+    </head>
+    <body>
+
+        <ul id="messages">
+            <li class="bot">Hello! How can I assist you today?</li>
+            <li class="user">Hi! I need some help with a project.</li>
+            <li class="bot">Sure! Tell me more about it.</li>
+        </ul>
+
+        <form id="form" action>
+            <input id="input" placeholder="Type your message..."
+                autocomplete="off" />
+            <button>Send</button>
+        </form>
+        <script src="/socket.io/socket.io.js"></script>
+        <script>
+            const socket = io();
+            const form = document.getElementById('form');
+            const input = document.getElementById('input');
+            const messages = document.getElementById('messages');
+            let myId = '';
+
+            socket.on('connect', () => {
+                myId = socket.id;
+            });
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (input.value) {
+                    socket.emit('chat message', input.value);
+                    input.value = '';
+                }
+            });
+
+            socket.on('chat message', (data) => {
+                const item = document.createElement('li');
+
+                const header = document.createElement('div');
+                header.style.fontSize = '0.8rem';
+                header.style.opacity = '0.7';
+                header.style.marginBottom = '4px';
+                header.textContent = `${data.id} | ${formatTime(new Date())}`;
+
+                const messageText = document.createElement('div');
+                messageText.textContent = data.message;
+
+                item.appendChild(header);
+                item.appendChild(messageText);
+
+                if (data.id === myId) {
+                    item.classList.add('bot');
+                } else {
+                    item.classList.add('user');
+                }
+
+                messages.appendChild(item);
+                messages.scrollTop = messages.scrollHeight;
+            });
+
+            // Format the time as HH:MM
+            function formatTime(date) {
+                let hours = date.getHours();
+                let minutes = date.getMinutes();
+                if (hours < 10) hours = '0' + hours;
+                if (minutes < 10) minutes = '0' + minutes;
+                return `${hours}:${minutes}`;
+            }
+
+
+        </script>
+    </body>
+</html>
